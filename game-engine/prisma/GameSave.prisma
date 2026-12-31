@@ -1,0 +1,14 @@
+// Add this model to the consuming application's schema.prisma, then run `prisma migrate dev` there.
+model GameSave {
+    id             String   @id @default(cuid())
+    saveId         String   @unique
+    gameId         String
+    contentVersion String
+    schemaVersion  Int
+    revision       Int      @default(0)
+    state          Json
+    createdAt      DateTime @default(now())
+    updatedAt      DateTime @updatedAt
+
+    @@index([gameId, updatedAt])
+}

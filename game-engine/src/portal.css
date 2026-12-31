@@ -1,0 +1,122 @@
+.narrative-portal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 290px);
+    min-height: 420px;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #334956;
+    border-radius: 12px;
+    background: #101b24;
+    color: #f3ead4;
+    font: 14px/1.5 system-ui, sans-serif;
+}
+
+.narrative-portal__canvas-wrap {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 420px;
+    background: #15252f;
+}
+
+.narrative-portal canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 78vh;
+    image-rendering: pixelated;
+}
+
+.narrative-portal__hud {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-left: 1px solid #334956;
+}
+
+.narrative-portal__hud header {
+    display: grid;
+    gap: 2px;
+}
+
+.narrative-portal__hud header span,
+.narrative-portal__hint {
+    color: #b6c4c6;
+}
+
+.narrative-portal__hint {
+    margin: 0;
+    font-size: 12px;
+}
+
+.narrative-portal button,
+.narrative-portal summary {
+    cursor: pointer;
+}
+
+.narrative-portal button {
+    border: 1px solid #637b7c;
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: #263d43;
+    color: inherit;
+    text-align: left;
+}
+
+.narrative-portal button:hover,
+.narrative-portal button:focus-visible {
+    background: #35565a;
+    outline: 2px solid #e6c980;
+    outline-offset: 1px;
+}
+
+.narrative-portal__dialogue {
+    padding: 12px;
+    border: 1px solid #637b7c;
+    border-radius: 8px;
+    background: #1a2a31;
+}
+
+.narrative-portal__dialogue p {
+    margin: 8px 0 12px;
+}
+
+.narrative-portal__dialogue button {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+}
+
+.narrative-portal details {
+    margin-top: 4px;
+}
+
+.narrative-portal__inventory-item {
+    display: grid;
+    gap: 6px;
+    padding: 9px 0;
+    border-top: 1px solid #334956;
+}
+
+.narrative-portal__inventory-item details {
+    margin-top: 4px;
+}
+
+.narrative-portal__inventory-item h4 {
+    margin: 8px 0 0;
+}
+
+@media (max-width: 740px) {
+    .narrative-portal {
+        grid-template-columns: 1fr;
+    }
+
+    .narrative-portal__canvas-wrap {
+        min-height: 300px;
+    }
+
+    .narrative-portal__hud {
+        border-top: 1px solid #334956;
+        border-left: 0;
+    }
+}

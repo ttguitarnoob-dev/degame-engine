@@ -1,0 +1,64 @@
+{
+  "name": "@degame/narrative-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Copy-in, content-driven narrative exploration game engine for React and Next.js.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "CONTENT_GUIDE.md",
+    "prisma",
+    "examples"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./content": {
+      "types": "./dist/content/index.d.ts",
+      "import": "./dist/content/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    },
+    "./portal": {
+      "types": "./dist/runtime/ScreenPortal.d.ts",
+      "import": "./dist/runtime/ScreenPortal.js"
+    },
+    "./styles.css": "./dist/portal.css",
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    }
+  },
+  "scripts": {
+    "content:generate": "tsx scripts/generate-content.ts",
+    "typecheck": "npm run content:generate && tsc --noEmit && tsc -p tsconfig.tools.json",
+    "build": "npm run content:generate && tsc -p tsconfig.tools.json && tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "kaplay": "^3001.0.0",
+    "react": ">=18.2.0"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "fast-glob": "^3.3.2",
+    "kaplay": "^3001.0.0",
+    "react": "^18.3.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

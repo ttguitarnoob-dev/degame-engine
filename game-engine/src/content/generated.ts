@@ -1,0 +1,16 @@
+import record0 from "./records/demo/character-mira.js";
+import record1 from "./records/demo/clue-lantern.js";
+import record2 from "./records/demo/conversation-mira.js";
+import record3 from "./records/demo/event-met-mira.js";
+import record4 from "./records/demo/game.js";
+import record5 from "./records/demo/interactable-marker.js";
+import record6 from "./records/demo/interactable-notice.js";
+import record7 from "./records/demo/item-wax.js";
+import record8 from "./records/demo/objective-marker.js";
+import record9 from "./records/demo/relationship-mira.js";
+import record10 from "./records/demo/scene-harbor.js";
+import record11 from "./records/demo/scene-pier.js";
+import record12 from "./records/demo/story-lantern.js";
+import { validateContent } from "./validate.js";
+export const content = validateContent([record0, record1, record2, record3, record4, record5, record6, record7, record8, record9, record10, record11, record12]);
+export default content;
