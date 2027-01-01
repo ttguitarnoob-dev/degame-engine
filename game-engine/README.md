@@ -132,3 +132,32 @@ This version intentionally provides working foundations without pretending every
 - Analytics is intentionally only an adapter interface; nothing tracks or transmits data by default.
 
 The next sensible milestone is to integrate the package into a real Next.js host, add a small set of actual art/tilemap assets, and verify client/server boundaries and Prisma actions against that host before expanding authoring features.
+
+## Scene and character visual assets
+
+A scene definition must include `backgroundImage`, and a character definition must include both `portrait` and `spriteSheet`. Visual files must be placed beside the TypeScript record in entity folders:
+
+```text
+src/content/records/demo/scenes/harbor/
+  scene.ts
+  background.svg
+
+src/content/records/demo/characters/mira/
+  character.ts
+  portrait.svg
+  sprite-sheet.svg
+```
+
+Within an entity record, reference local files with `./background.svg`, `./portrait.svg`, or `./sprite-sheet.svg`. The content generator verifies that the file exists and stays inside that entity folder, then emits static imports. Supported formats are SVG, PNG, JPG, JPEG, and WebP. A character sprite sheet declares `columns`, `rows`, optional named animations, and a `defaultAnimation`. KAPLAY receives the sheet, slices it into frames, and plays the default animation. The portrait is shown alongside the speaker in the dialogue window.
+
+## Custom React UI slots
+
+`ScreenPortal` accepts `ui` containing React components for `header`, `statusBar`, `dialogue`, `inventory`, `hud`, or `overlay`. Components receive `{ content, state, engine }`; dialogue components also receive `dialogue`. Static components and interactive components are both supported—an inventory window may call `engine.useItem()` or `engine.combineItems()`, while a health bar may read `state.flags.health`.
+
+Example:
+
+```tsx
+<ScreenPortal ui={{ statusBar: HealthBar, inventory: InventoryWindow }} />
+```
+
+Examples are in `examples/ui/HealthBar.tsx` and `examples/ui/InventoryWindow.tsx`. UI components are presentation code in the host app/package; they are never persisted as game content or sent through the server save model.

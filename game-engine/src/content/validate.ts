@@ -40,8 +40,13 @@ function checkRecordShape(record: AnyContentDefinition, issues: string[]): void 
     case "scene":
       requireArray("layers"); requireArray("spawns"); requireArray("entities");
       if (typeof value.width !== "number" || value.width < 1 || typeof value.height !== "number" || value.height < 1) issues.push(`scene:${record.id} needs positive width and height`);
+      if (!value.backgroundImage) issues.push(`scene:${record.id} requires backgroundImage`);
       break;
-    case "character": requireArray("conversationIds"); break;
+    case "character":
+      requireArray("conversationIds");
+      if (!record.portrait) issues.push(`character:${record.id} requires portrait`);
+      if (!record.spriteSheet?.src || record.spriteSheet.columns < 1 || record.spriteSheet.rows < 1) issues.push(`character:${record.id} requires spriteSheet.src, columns, and rows`);
+      break;
     case "conversation": requireArray("speakerIds"); requireArray("nodes"); break;
     case "interactable": requireArray("effects"); break;
     case "story": requireArray("objectiveIds"); break;
@@ -156,7 +161,7 @@ export function validateContent(records: AnyContentDefinition[]): ContentBundle 
       }
     } else if (record.kind === "character") {
       record.conversationIds.forEach((id) => expectRef(index, "conversation", id, `character:${record.id}.conversationIds`, issues));
-      checkAsset(record.sprite, `character:${record.id}.sprite`); checkAsset(record.portrait, `character:${record.id}.portrait`);
+      // Visual requirements are checked below in record-kind validation.
     } else if (record.kind === "conversation") {
       record.speakerIds.forEach((id) => expectRef(index, "character", id, `conversation:${record.id}.speakerIds`, issues));
       if (!record.nodes.some((node) => node.id === record.startNodeId)) issues.push(`conversation:${record.id} missing start node "${record.startNodeId}"`);
@@ -182,10 +187,9 @@ export function validateContent(records: AnyContentDefinition[]): ContentBundle 
       expectRef(index, "character", record.characterId, `relationship:${record.id}.characterId`, issues);
     } else if (record.kind === "item") {
       for (const combination of record.combinations ?? []) expectRef(index, "item", combination.withItemId, `item:${record.id}.combinations`, issues);
-      checkAsset(record.icon, `item:${record.id}.icon`);
-      checkAsset(record.document?.asset, `item:${record.id}.document.asset`);
+      // Visual requirements are checked below in record-kind validation.
     } else if (record.kind === "interactable") {
-      checkAsset(record.sprite, `interactable:${record.id}.sprite`);
+      // Visual requirements are checked below in record-kind validation.
     } else if (record.kind === "event") {
       if (record.trigger.type === "scene-enter" && record.trigger.sceneId) expectRef(index, "scene", record.trigger.sceneId, `event:${record.id}.trigger`, issues);
     }

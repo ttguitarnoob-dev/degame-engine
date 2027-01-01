@@ -9,6 +9,7 @@
     background: #101b24;
     color: #f3ead4;
     font: 14px/1.5 system-ui, sans-serif;
+    position: relative;
 }
 
 .narrative-portal__canvas-wrap {
@@ -17,6 +18,8 @@
     min-width: 0;
     min-height: 420px;
     background: #15252f;
+    background-size: cover;
+    background-position: center;
 }
 
 .narrative-portal canvas {
@@ -104,6 +107,32 @@
 
 .narrative-portal__inventory-item h4 {
     margin: 8px 0 0;
+}
+
+.narrative-portal__speaker {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.narrative-portal__speaker img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border: 1px solid #637b7c;
+    border-radius: 8px;
+    image-rendering: pixelated;
+}
+
+.narrative-portal__custom-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.narrative-portal__custom-overlay>* {
+    pointer-events: auto;
 }
 
 @media (max-width: 740px) {

@@ -7,6 +7,8 @@ import { content as bundledContent } from "../content/generated.js";
 import { GameEngine } from "./engine.js";
 import type { GameRuntimeState } from "./state.js";
 import { createSaveSnapshot } from "./save.js";
+import { imageAssetSource } from "./assets.js";
+import type { GameUIProps, GameUISlots } from "./ui.js";
 
 export interface ScreenPortalProps {
   content?: ContentBundle;
@@ -15,10 +17,11 @@ export interface ScreenPortalProps {
   style?: CSSProperties;
   onStateChange?: (state: GameRuntimeState) => void;
   onCheckpoint?: (snapshot: ReturnType<typeof createSaveSnapshot>) => void;
+  ui?: GameUISlots;
 }
 
 /** React host for the canvas runtime and the accessible HTML narrative interface. */
-export function ScreenPortal({ content = bundledContent, engine: suppliedEngine, className, style, onStateChange, onCheckpoint }: ScreenPortalProps) {
+export function ScreenPortal({ content = bundledContent, engine: suppliedEngine, className, style, onStateChange, onCheckpoint, ui }: ScreenPortalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engine = useMemo(() => suppliedEngine ?? new GameEngine(content), [content, suppliedEngine]);
   const [state, setState] = useState(engine.state);
@@ -55,13 +58,21 @@ export function ScreenPortal({ content = bundledContent, engine: suppliedEngine,
       height: scene.height * tile,
       crisp: true,
       pixelDensity: 1,
-      background: scene.background ?? "#182b38",
+      background: [0, 0, 0, 0],
       stretch: true,
       letterbox: true,
       debug: false,
     });
 
     for (const [assetId, assetPath] of Object.entries(content.game.assets ?? {})) game.loadSprite(assetId, assetPath);
+
+    for (const character of content.characters) {
+      game.loadSprite(character.id, imageAssetSource(character.spriteSheet.src), {
+        sliceX: character.spriteSheet.columns,
+        sliceY: character.spriteSheet.rows,
+        ...(character.spriteSheet.animations ? { anims: character.spriteSheet.animations } : {}),
+      });
+    }
 
     for (const layer of scene.layers) {
       for (let index = 0; index < layer.data.length; index += 1) {
@@ -74,10 +85,11 @@ export function ScreenPortal({ content = bundledContent, engine: suppliedEngine,
     const placements = scene.entities.map((placement) => {
       const [kind, definitionId] = placement.target.split(":");
       const definition = kind === "character" ? content.characters.find((entry) => entry.id === definitionId) : content.interactables.find((entry) => entry.id === definitionId);
-      const spriteId = definition?.sprite;
-      const object = spriteId
-        ? game.add([game.sprite(spriteId), game.pos(placement.x, placement.y), game.area()])
-        : game.add([game.rect(tile * 0.8, tile * 0.9), game.pos(placement.x, placement.y), kind === "character" ? game.color(135, 190, 165) : game.color(190, 160, 105), game.area()]);
+      const character = kind === "character" ? content.characters.find((entry) => entry.id === definitionId) : undefined;
+      const object = character
+        ? game.add([game.sprite(character.id), game.pos(placement.x, placement.y), game.area()])
+        : game.add([game.rect(tile * 0.8, tile * 0.9), game.pos(placement.x, placement.y), game.color(190, 160, 105), game.area()]);
+      if (character?.spriteSheet.defaultAnimation && "play" in object) object.play(character.spriteSheet.defaultAnimation);
       return { placement, object };
     });
     const playerSprite = content.game.playerSprite;
@@ -149,11 +161,17 @@ export function ScreenPortal({ content = bundledContent, engine: suppliedEngine,
     Math.hypot(placement.x - state.player.x, placement.y - state.player.y) <= (content.game.settings?.interactionDistance ?? 32),
   ) ?? [];
 
+  const uiProps: GameUIProps = { content, state, engine };
+
   return (
     <section className={`narrative-portal ${className ?? ""}`} style={style} aria-label={`${content.game.name} game`}>
-      <div className="narrative-portal__canvas-wrap"><canvas ref={canvasRef} aria-label="Game world" /></div>
-      <aside className="narrative-portal__hud">
-        <header><strong>{content.game.name}</strong><span>{content.scenes.find((scene) => scene.id === state.sceneId)?.name}</span></header>
+      <div className="narrative-portal__canvas-wrap" style={{ backgroundImage: `url("${imageAssetSource((content.scenes.find((entry) => entry.id === state.sceneId) ?? content.scenes[0]!).backgroundImage)}")` }}>
+        <div className="narrative-portal__background" aria-hidden="true" />
+        <canvas ref={canvasRef} aria-label="Game world" />
+      </div>
+      {ui?.hud ? <ui.hud {...uiProps} /> : <aside className="narrative-portal__hud">
+        {ui?.header ? <ui.header {...uiProps} /> : <header><strong>{content.game.name}</strong><span>{content.scenes.find((scene) => scene.id === state.sceneId)?.name}</span></header>}
+        {ui?.statusBar && <ui.statusBar {...uiProps} />}
         <p className="narrative-portal__hint">Move with WASD or arrow keys. Press E near someone or something to interact.</p>
         {nearbyEntities.map((placement) => {
           const [kind, id] = placement.target.split(":");
@@ -164,16 +182,18 @@ export function ScreenPortal({ content = bundledContent, engine: suppliedEngine,
             setNotice(result.ok ? "Interaction started." : result.reason);
           }}>{label}</button>;
         })}
-        {activeDialogue && <div className="narrative-portal__dialogue" role="dialog" aria-label={activeDialogue.conversation.name}>
-          <strong>{activeDialogue.node.speakerId ? content.characters.find((entry) => entry.id === activeDialogue.node.speakerId)?.name : "Narration"}</strong>
-          <p>{activeDialogue.node.text}</p>
+        {activeDialogue && (ui?.dialogue ? <ui.dialogue {...uiProps} dialogue={activeDialogue} /> : <div className="narrative-portal__dialogue" role="dialog" aria-label={activeDialogue.conversation.name}>
+          {(() => {
+            const speaker = activeDialogue.node.speakerId ? content.characters.find((entry) => entry.id === activeDialogue.node.speakerId) : undefined;
+            return <div className="narrative-portal__speaker"><img src={speaker ? imageAssetSource(speaker.portrait) : undefined} alt={speaker ? `${speaker.name} portrait` : ""} /><div><strong>{speaker?.name ?? "Narration"}</strong><p>{activeDialogue.node.text}</p></div></div>;
+          })()}
           {activeDialogue.choices.map((choice) => <button key={choice.id} type="button" onClick={() => engine.chooseDialogue(choice.id)}>{choice.text}</button>)}
           {!activeDialogue.choices.length && <button type="button" onClick={() => engine.chooseDialogue()}>{activeDialogue.node.nextNodeId ? "Continue" : "Close"}</button>}
-        </div>}
+        </div>)}
         {(state.notifications.at(-1)?.message ?? notice) && <p role="status" aria-live="polite">{state.notifications.at(-1)?.message ?? notice}</p>}
         <details><summary>Journal ({state.discoveries.length})</summary>{state.discoveries.length ? <ul>{state.discoveries.map((id) => <li key={id}>{content.clues.find((clue) => clue.id === id)?.journalText ?? id}</li>)}</ul> : <p>No discoveries yet.</p>}</details>
         <details><summary>Objectives</summary>{content.objectives.length ? <ul>{content.objectives.map((objective) => <li key={objective.id}>{objective.name}: {state.objectiveStatuses[objective.id] ?? objective.initialStatus ?? "locked"}</li>)}</ul> : <p>No objectives.</p>}</details>
-        <details><summary>Inventory ({Object.values(state.inventory).reduce((sum, quantity) => sum + quantity, 0)})</summary>
+        {ui?.inventory ? <ui.inventory {...uiProps} /> : <details><summary>Inventory ({Object.values(state.inventory).reduce((sum, quantity) => sum + quantity, 0)})</summary>
           {Object.entries(state.inventory).length ? Object.entries(state.inventory).map(([itemId, quantity]) => {
             const item = content.items.find((entry) => entry.id === itemId);
             return <div key={itemId} className="narrative-portal__inventory-item">
@@ -192,9 +212,10 @@ export function ScreenPortal({ content = bundledContent, engine: suppliedEngine,
               {selectedItem === itemId && <button type="button" onClick={() => setSelectedItem(null)}>Cancel combine</button>}
             </div>;
           }) : <p>Your inventory is empty.</p>}
-        </details>
+        </details>}
         <details><summary>Relationships</summary>{content.relationships.length ? <ul>{content.relationships.map((relationship) => <li key={relationship.id}>{content.characters.find((character) => character.id === relationship.characterId)?.name ?? relationship.characterId}: {Object.entries(state.relationships[relationship.characterId] ?? {}).map(([stat, value]) => `${stat} ${value}`).join(", ")}</li>)}</ul> : <p>No tracked relationships.</p>}</details>
-      </aside>
+      </aside>}
+      {ui?.overlay && <div className="narrative-portal__custom-overlay"><ui.overlay {...uiProps} /></div>}
     </section>
   );
 }

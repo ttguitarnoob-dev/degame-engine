@@ -49,6 +49,35 @@ export default mira;
 
 The `sprite` value is an asset ID, not a file import. Register that ID in the game definition's `assets` object, mapping the ID to a URL/path served by the host. Keep visual files in the host's public/static asset area and reference them through that map.
 
+## Required character folders and visual files
+
+Keep each character and its images together:
+
+```text
+src/content/records/demo/characters/mira/
+  character.ts
+  portrait.svg
+  sprite-sheet.svg
+```
+
+The character object requires `portrait` and `spriteSheet`:
+
+```ts
+portrait: "./portrait.svg",
+spriteSheet: {
+  src: "./sprite-sheet.svg",
+  columns: 4,
+  rows: 4,
+  defaultAnimation: "idle-down",
+  animations: {
+    "idle-down": { from: 0, to: 0 },
+    "walk-down": { from: 0, to: 3, speed: 8, loop: true },
+  },
+}
+```
+
+`columns` and `rows` describe the grid in the sheet. Animation frame numbers are zero-based. The portrait appears automatically in dialogue when that character speaks.
+
 ## 4. Add a conversation with branches
 
 Create `records/conversations/mira-first-meeting.ts`:
@@ -160,6 +189,18 @@ Scene width/height and layer dimensions are tile counts. Layer `data` is a row-m
 
 The game definition must set `startSceneId` and `startSpawnId` to valid IDs. The included sample game already starts in `harbor-square` at `arrival`. Add the scene exit references in the `exits` field if you connect multiple scenes; the portal activates an exit when the player enters its rectangle.
 
+## Required scene folders and backgrounds
+
+Keep each scene and its background together:
+
+```text
+src/content/records/demo/scenes/harbor/
+  scene.ts
+  background.svg
+```
+
+The scene object requires `backgroundImage: "./background.svg"`. The generator checks that the file exists and is beside the scene folder. Scene maps may still use the existing tile/layer/collision data; the background image is the visual scene backdrop.
+
 ## 7. Add a clue and story progression
 
 Create one clue file, for example `records/story/lantern-clue.ts`:
@@ -225,3 +266,15 @@ If validation fails, fix the referenced record or ID in the authoring file, then
 ## 10. What adding content should not require
 
 For built-in record types and built-in actions, adding a new character, scene, dialogue, item, clue, relationship, story, objective, or event should require only new content files (and referenced asset files/configuration). You should not need to edit `GameEngine`, write a character-specific callback, or update a central import list. New kinds of behavior not covered by the built-in type/action unions still require an engine change; arbitrary code in content is intentionally unsupported.
+
+## Custom React UI components
+
+Static UI and interactive UI can be added as normal React components. Pass them through `ScreenPortal`:
+
+```tsx
+<ScreenPortal
+  ui={{ statusBar: HealthBar, inventory: InventoryWindow }}
+/>
+```
+
+Available slots are `hud`, `header`, `statusBar`, `dialogue`, `inventory`, and `overlay`. Every UI component receives `content`, `state`, and `engine`. This lets inventory buttons call `engine.useItem()` or `engine.combineItems()`, and health bars read `state.flags.health`. UI components are host code; use content files for records and engine state for game data.

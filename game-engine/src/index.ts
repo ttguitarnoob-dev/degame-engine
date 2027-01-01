@@ -7,3 +7,5 @@ export * from "./runtime/support.js";
 export * from "./content/types.js";
 export { validateContent, ContentValidationError } from "./content/validate.js";
 export { content } from "./content/generated.js";
+export * from "./runtime/assets.js";
+export * from "./runtime/ui.js";

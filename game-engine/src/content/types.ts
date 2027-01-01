@@ -76,11 +76,14 @@ export interface SceneEntityPlacement {
   properties?: Record<string, Scalar>;
 }
 
-export interface SceneDefinition extends ContentBase<"scene"> {
+export interface SceneVisualFields {
+  backgroundImage: ImageAsset;
+}
+
+export interface SceneDefinition extends ContentBase<"scene">, SceneVisualFields {
   tileSize: number;
   width: number;
   height: number;
-  background?: string;
   tileset?: string;
   layers: TileLayerDefinition[];
   spawns: SpawnPointDefinition[];
@@ -89,9 +92,12 @@ export interface SceneDefinition extends ContentBase<"scene"> {
   music?: string;
 }
 
-export interface CharacterDefinition extends ContentBase<"character"> {
-  portrait?: string;
-  sprite?: string;
+export interface CharacterVisualFields {
+  portrait: ImageAsset;
+  spriteSheet: SpriteSheetDefinition;
+}
+
+export interface CharacterDefinition extends ContentBase<"character">, CharacterVisualFields {
   conversationIds: string[];
   interactionLabel?: string;
   stats?: Record<string, number>;
@@ -217,4 +223,14 @@ export interface ContentBundle {
   objectives: ObjectiveDefinition[];
   relationships: RelationshipDefinition[];
   events: EventDefinition[];
+}
+
+export type ImageAsset = string | { src: string; width?: number; height?: number };
+
+export interface SpriteSheetDefinition {
+  src: ImageAsset;
+  columns: number;
+  rows: number;
+  animations?: Record<string, { from: number; to: number; speed?: number; loop?: boolean; pingpong?: boolean }>;
+  defaultAnimation?: string;
 }
